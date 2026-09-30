@@ -6,8 +6,7 @@ This repository recreates the core experiments reported in the UniZK paper and
 extends them with additional benchmarks, configurations, and analyses not
 covered in the original work.
  
-> ⚠️ TODO: Add a link/citation to the UniZK paper here, e.g.
-> `[Author et al., "UniZK: <full title>", <venue/year>](link)`
+C. Wang and M. Gao, ``UniZK: Accelerating zero-knowledge proof with unified hardware and flexible kernel mapping,'' in Proc. ASPLOS, 2025.
  
 ## Overview
  

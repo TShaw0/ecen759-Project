@@ -21,8 +21,31 @@ case "$suite" in all|cpu|plonky2|starky|unit) ;; *) echo "Unknown suite: $suite"
 module purge
 module load "${UNIZK_GCC_MODULE:-GCC/11.3.0}"
 module load "${UNIZK_CMAKE_MODULE:-CMake}"
-if [[ -f "$HOME/.cargo/env" ]]; then source "$HOME/.cargo/env"; fi
+export CARGO_HOME="${SCRATCH:?FASTER SCRATCH must be set}/cargo"
+export RUSTUP_HOME="$SCRATCH/rustup"
+export PATH="$CARGO_HOME/bin:$PATH"
 export RUSTUP_TOOLCHAIN=${UNIZK_RUST_TOOLCHAIN:-nightly}
+
+# Share the scratch installation between jobs. Lock setup so simultaneous
+# submissions cannot install into the same directories at the same time.
+command -v flock >/dev/null || { echo "Missing prerequisite: flock" >&2; exit 1; }
+mkdir -p "$CARGO_HOME" "$RUSTUP_HOME"
+(
+    flock -x 9
+    if [[ ! -x "$CARGO_HOME/bin/rustup" ]]; then
+        echo "Installing minimal Rust toolchain $RUSTUP_TOOLCHAIN in $SCRATCH"
+        command -v curl >/dev/null || { echo "Missing prerequisite: curl" >&2; exit 1; }
+        installer=$(mktemp "$SCRATCH/unizk-rustup.XXXXXX")
+        trap 'rm -f -- "$installer"' EXIT
+        curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs -o "$installer"
+        sh "$installer" -y --profile minimal --default-toolchain "$RUSTUP_TOOLCHAIN" --no-modify-path
+    fi
+    if ! rustup run "$RUSTUP_TOOLCHAIN" rustc --version >/dev/null 2>&1; then
+        echo "Installing missing toolchain: $RUSTUP_TOOLCHAIN"
+        rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+    fi
+) 9>"$SCRATCH/unizk-rustup.lock"
+
 export CARGO_BUILD_JOBS="$SLURM_CPUS_PER_TASK"
 export RAYON_NUM_THREADS="$SLURM_CPUS_PER_TASK"
 export OMP_NUM_THREADS="$SLURM_CPUS_PER_TASK"

@@ -74,19 +74,23 @@ Each run writes a log named after the application (for example `sha256.log`) int
 
 [`faster.slurm`](faster.slurm) follows the [FASTER batch guide](https://hprc.tamu.edu/kb/User-Guides/FASTER/Batch/). It requests one CPU node, one task with 64 CPUs, 248 GB of memory, and 24 hours. These are initial resource estimates; adjust them using `seff JOB_ID` after a completed run.
 
-The job automatically installs minimal nightly Rust when needed, using `$SCRATCH/cargo` and `$SCRATCH/rustup` rather than your home quota. Later jobs reuse that installation; a setup lock prevents concurrent jobs from installing simultaneously. First-time setup requires `curl` and access to Rust download servers from the compute node. The upstream project does not pin a nightly date; if current nightly fails to compile its older dependencies, select another version with `UNIZK_RUST_TOOLCHAIN=nightly-YYYY-MM-DD`, which the job will install if missing. Check available modules with `module spider GCC` and `module spider CMake`. The defaults are `GCC/11.3.0` (used in the FASTER compilation guide) and `CMake`; override with `UNIZK_GCC_MODULE` and `UNIZK_CMAKE_MODULE` if needed. Do not run `dependency.sh` on FASTER: it uses system package installation.
+Run `bash prepare_faster.sh` on a FASTER login node before submitting. It automatically installs minimal nightly Rust in `$SCRATCH/cargo` and `$SCRATCH/rustup` if missing, clones the pinned RamSim dependencies, and runs `cargo fetch` for both manifests in a separate prepared source directory. It downloads without compiling. Follow the printed commands to submit from that prepared directory. Repeat preparation after source or dependency changes. The job uses local CMake dependency sources and Cargo offline mode because compute-node downloads may fail.
 
-Submit from the UniZK directory on FASTER:
+The upstream project does not pin a nightly date; if current nightly fails to compile its older dependencies, run preparation with `UNIZK_RUST_TOOLCHAIN=nightly-YYYY-MM-DD bash prepare_faster.sh`. Check available modules with `module spider GCC` and `module spider CMake`. The defaults are `GCC/11.3.0` and `CMake`; override with `UNIZK_GCC_MODULE` and `UNIZK_CMAKE_MODULE` if needed. Do not run `dependency.sh` on FASTER: it uses system package installation.
+
+Prepare from the UniZK directory on FASTER, then submit from the directory printed by preparation:
 
 ```bash
 cd /path/to/ECEN-426-Project/UniZK
+bash prepare_faster.sh
+# Run the printed cd command before the following submission commands.
 sbatch --test-only --account=YOUR_ALLOCATION faster.slurm all
 sbatch --account=YOUR_ALLOCATION faster.slurm all
 # Optional: run only cpu, plonky2, starky, or unit instead of all.
 squeue -u "$USER"
 ```
 
-The job builds RamSim, runs UniZK library unit tests, then runs all three application test scripts sequentially. Any failed build, test, or script command stops the job. Cargo and CMake may download dependencies during the first build, so dependency sources must be cached or network access available on the compute node. The script has not been validated on a FASTER compute node.
+The job builds RamSim, runs UniZK library unit tests, then runs all three application test scripts sequentially. Any failed build, test, or script command stops the job. Missing cached Cargo dependencies cause an offline error; rerun preparation on the login node. The updated offline workflow has not been validated on a FASTER compute node.
 
 Each job copies the source into `$SCRATCH/unizk-runs/JOB_ID`, where it keeps application logs, suite logs under `logs/`, and remaining traces. This isolates manifest changes and trace deletion from the original checkout and other jobs. Set `UNIZK_RUN_ROOT` to use another results directory outside the source tree, or `UNIZK_SOURCE_DIR` to submit from another directory. The Slurm output is `unizk-JOB_ID.out` in the submission directory. Existing scripts remove some traces and run `cargo clean` as part of their normal workflow.
 

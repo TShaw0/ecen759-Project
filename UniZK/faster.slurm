@@ -25,26 +25,12 @@ export CARGO_HOME="${SCRATCH:?FASTER SCRATCH must be set}/cargo"
 export RUSTUP_HOME="$SCRATCH/rustup"
 export PATH="$CARGO_HOME/bin:$PATH"
 export RUSTUP_TOOLCHAIN=${UNIZK_RUST_TOOLCHAIN:-nightly}
-
-# Share the scratch installation between jobs. Lock setup so simultaneous
-# submissions cannot install into the same directories at the same time.
-command -v flock >/dev/null || { echo "Missing prerequisite: flock" >&2; exit 1; }
-mkdir -p "$CARGO_HOME" "$RUSTUP_HOME"
-(
-    flock -x 9
-    if [[ ! -x "$CARGO_HOME/bin/rustup" ]]; then
-        echo "Installing minimal Rust toolchain $RUSTUP_TOOLCHAIN in $SCRATCH"
-        command -v curl >/dev/null || { echo "Missing prerequisite: curl" >&2; exit 1; }
-        installer=$(mktemp "$SCRATCH/unizk-rustup.XXXXXX")
-        trap 'rm -f -- "$installer"' EXIT
-        curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs -o "$installer"
-        sh "$installer" -y --profile minimal --default-toolchain "$RUSTUP_TOOLCHAIN" --no-modify-path
-    fi
-    if ! rustup run "$RUSTUP_TOOLCHAIN" rustc --version >/dev/null 2>&1; then
-        echo "Installing missing toolchain: $RUSTUP_TOOLCHAIN"
-        rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
-    fi
-) 9>"$SCRATCH/unizk-rustup.lock"
+export RUSTUP_AUTO_INSTALL=0
+export CARGO_NET_OFFLINE=true
+if [[ ! -x "$CARGO_HOME/bin/rustup" ]] || ! rustup run "$RUSTUP_TOOLCHAIN" rustc --version >/dev/null 2>&1; then
+    echo "Run bash prepare_faster.sh on the login node before submitting this job." >&2
+    exit 1
+fi
 
 export CARGO_BUILD_JOBS="$SLURM_CPUS_PER_TASK"
 export RAYON_NUM_THREADS="$SLURM_CPUS_PER_TASK"
@@ -74,7 +60,17 @@ export LD_LIBRARY_PATH="$run_dir/thirdparty/ramsim${LD_LIBRARY_PATH:+:$LD_LIBRAR
 sed -i 's/\r$//' run_cpu_test.sh run_plonky2_test.sh run_starky_test.sh
 { date; hostname; module list; rustc --version; cargo --version; g++ --version; cmake --version; } > logs/environment.log 2>&1
 
-cmake -S thirdparty/ramsim -B thirdparty/ramsim/build -DCMAKE_BUILD_TYPE=Release 2>&1 | tee logs/cmake.log
+for dep in yaml-cpp spdlog argparse; do
+    [[ -f "thirdparty/ramsim/ext/$dep/CMakeLists.txt" ]] || {
+        echo "Missing cached $dep. Run bash prepare_faster.sh on the login node, then submit from its prepared directory." >&2
+        exit 1
+    }
+done
+cmake -S thirdparty/ramsim -B thirdparty/ramsim/build -DCMAKE_BUILD_TYPE=Release \
+    "-DFETCHCONTENT_SOURCE_DIR_YAML-CPP=$run_dir/thirdparty/ramsim/ext/yaml-cpp" \
+    "-DFETCHCONTENT_SOURCE_DIR_SPDLOG=$run_dir/thirdparty/ramsim/ext/spdlog" \
+    "-DFETCHCONTENT_SOURCE_DIR_ARGPARSE=$run_dir/thirdparty/ramsim/ext/argparse" \
+    2>&1 | tee logs/cmake.log
 cmake --build thirdparty/ramsim/build --parallel "$SLURM_CPUS_PER_TASK" 2>&1 | tee logs/build.log
 
 # Run library tests separately: examples require different Cargo manifests.

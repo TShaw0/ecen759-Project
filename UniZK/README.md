@@ -70,6 +70,28 @@ Run these from the repository root:
 
 Each run writes a log named after the application (for example `sha256.log`) into the simulation results folder.
 
+### Running on TAMU FASTER
+
+[`faster.slurm`](faster.slurm) follows the [FASTER batch guide](https://hprc.tamu.edu/kb/User-Guides/FASTER/Batch/). It requests one CPU node, one task with 64 CPUs, 248 GB of memory, and 24 hours. These are initial resource estimates; adjust them using `seff JOB_ID` after a completed run.
+
+On FASTER, install Rust through rustup in your user account and install a compatible nightly toolchain before submitting. The upstream project does not pin a nightly date; if current nightly fails to compile its older dependencies, select a compatible installed version with `UNIZK_RUST_TOOLCHAIN=nightly-YYYY-MM-DD`. Check available modules with `module spider GCC` and `module spider CMake`. The defaults are `GCC/11.3.0` (used in the FASTER compilation guide) and `CMake`; override with `UNIZK_GCC_MODULE` and `UNIZK_CMAKE_MODULE` if needed. Do not run `dependency.sh` on FASTER: it uses system package installation.
+
+Submit from the UniZK directory on FASTER:
+
+```bash
+cd /path/to/ECEN-426-Project/UniZK
+sbatch --test-only --account=YOUR_ALLOCATION faster.slurm all
+sbatch --account=YOUR_ALLOCATION faster.slurm all
+# Optional: run only cpu, plonky2, starky, or unit instead of all.
+squeue -u "$USER"
+```
+
+The job builds RamSim, runs UniZK library unit tests, then runs all three application test scripts sequentially. Any failed build, test, or script command stops the job. Cargo and CMake may download dependencies during the first build, so dependency sources must be cached or network access available on the compute node. The script has not been validated on a FASTER compute node.
+
+Each job copies the source into `$SCRATCH/unizk-runs/JOB_ID`, where it keeps application logs, suite logs under `logs/`, and remaining traces. This isolates manifest changes and trace deletion from the original checkout and other jobs. Set `UNIZK_RUN_ROOT` to use another results directory outside the source tree, or `UNIZK_SOURCE_DIR` to submit from another directory. The Slurm output is `unizk-JOB_ID.out` in the submission directory. Existing scripts remove some traces and run `cargo clean` as part of their normal workflow.
+
+FASTER [scratch storage](https://hprc.tamu.edu/kb/User-Guides/FASTER/Filesystems_and_Files/) is not backed up. Check `showquota` before large workloads, copy results you need to retain, and remove completed working copies when no longer needed.
+
 ## Notes
 
 **Disk space.** Trace files can be very large. Make sure you have enough free space before testing large applications, and clean up the files afterward.

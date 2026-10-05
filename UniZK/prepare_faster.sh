@@ -5,7 +5,9 @@ trap 'printf "Preparation failed at line %s: %s\n" "$LINENO" "$BASH_COMMAND" >&2
 export CARGO_HOME="${SCRATCH:?FASTER SCRATCH must be set}/cargo"
 export RUSTUP_HOME="$SCRATCH/rustup"
 export PATH="$CARGO_HOME/bin:$PATH"
-export RUSTUP_TOOLCHAIN=${UNIZK_RUST_TOOLCHAIN:-nightly}
+export RUSTUP_TOOLCHAIN=${UNIZK_RUST_TOOLCHAIN:-nightly-2025-02-01}
+# Prefer dependency versions supported by the selected older compiler.
+export CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback
 export CARGO_NET_OFFLINE=false
 for tool in curl git rsync flock; do command -v "$tool" >/dev/null; done
 mkdir -p "$CARGO_HOME" "$RUSTUP_HOME"
@@ -26,6 +28,7 @@ source_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 prepared=$(mktemp -d "$SCRATCH/unizk-prepared.XXXXXX")
 echo "Preparing source in $prepared"
 rsync -a --exclude=.git --exclude=target --exclude=traces --exclude='*.log' \
+    --exclude=/Cargo.lock \
     --exclude='unizk-*.out' --exclude=thirdparty/ramsim/build \
     --exclude=thirdparty/ramsim/ext --exclude=thirdparty/ramsim/libramulator.so \
     "$source_dir/" "$prepared/"
@@ -36,6 +39,8 @@ git clone --depth 1 --branch v1.11.0 https://github.com/gabime/spdlog.git thirdp
 git clone --depth 1 --branch v2.9 https://github.com/p-ranav/argparse.git thirdparty/ramsim/ext/argparse
 
 # Resolve and cache dependencies for both manifests used by the test suites.
+# The original lockfile is excluded from this private copy so dependencies
+# previously resolved with a newer Rust can be selected again for this build.
 for manifest in configs/Cargo.toml configs/Cargo.toml.v0.1; do
     cp "$manifest" Cargo.toml
     cargo fetch

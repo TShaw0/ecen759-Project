@@ -24,7 +24,9 @@ module load "${UNIZK_CMAKE_MODULE:-CMake}"
 export CARGO_HOME="${SCRATCH:?FASTER SCRATCH must be set}/cargo"
 export RUSTUP_HOME="$SCRATCH/rustup"
 export PATH="$CARGO_HOME/bin:$PATH"
-export RUSTUP_TOOLCHAIN=${UNIZK_RUST_TOOLCHAIN:-nightly}
+# Dated nightly avoids the compiler crash seen with 2026-10-04 nightly.
+export RUSTUP_TOOLCHAIN=${UNIZK_RUST_TOOLCHAIN:-nightly-2025-02-01}
+export CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback
 export RUSTUP_AUTO_INSTALL=0
 export CARGO_NET_OFFLINE=true
 if [[ ! -x "$CARGO_HOME/bin/rustup" ]] || ! rustup run "$RUSTUP_TOOLCHAIN" rustc --version >/dev/null 2>&1; then

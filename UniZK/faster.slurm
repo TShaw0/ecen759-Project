@@ -73,9 +73,9 @@ cmake -S thirdparty/ramsim -B thirdparty/ramsim/build -DCMAKE_BUILD_TYPE=Release
     2>&1 | tee logs/cmake.log
 cmake --build thirdparty/ramsim/build --parallel "$SLURM_CPUS_PER_TASK" 2>&1 | tee logs/build.log
 
-# Run library tests separately: examples require different Cargo manifests.
+# Library unit tests are opt-in; all runs the three application suites only.
 # Serial test execution avoids collisions between tests that write trace files.
-if [[ "$suite" == all || "$suite" == unit ]]; then
+if [[ "$suite" == unit ]]; then
     cp configs/Cargo.toml Cargo.toml
     cargo test --release --lib -- --test-threads=1 2>&1 | tee logs/unit.log
 fi

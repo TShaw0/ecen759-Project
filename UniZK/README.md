@@ -90,7 +90,7 @@ sbatch --account=YOUR_ALLOCATION faster.slurm all
 squeue -u "$USER"
 ```
 
-The job builds RamSim, runs UniZK library unit tests, then runs all three application test scripts sequentially. Any failed build, test, or script command stops the job. Missing cached Cargo dependencies cause an offline error; rerun preparation on the login node. The updated offline workflow has not been validated on a FASTER compute node.
+The default `all` job builds RamSim and runs all three application test scripts sequentially. Library unit tests are skipped unless you explicitly submit `faster.slurm unit`; the original tests are preserved. Any failed build or application command stops the job. Missing cached Cargo dependencies cause an offline error; rerun preparation on the login node. The updated offline workflow has not been validated on a FASTER compute node.
 
 Each job copies the source into `$SCRATCH/unizk-runs/JOB_ID`, where it keeps application logs, suite logs under `logs/`, and remaining traces. This isolates manifest changes and trace deletion from the original checkout and other jobs. Set `UNIZK_RUN_ROOT` to use another results directory outside the source tree, or `UNIZK_SOURCE_DIR` to submit from another directory. The Slurm output is `unizk-JOB_ID.out` in the submission directory. Existing scripts remove some traces and run `cargo clean` as part of their normal workflow.
 

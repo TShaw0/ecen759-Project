@@ -10,12 +10,12 @@
 #SBATCH --account=142702803503
 
 # FASTER: https://hprc.tamu.edu/kb/User-Guides/FASTER/Batch/
-# Submit from UniZK: sbatch --account=YOUR_ALLOCATION faster.slurm [all|cpu|plonky2|starky|unit]
+# Submit from prepared UniZK: sbatch faster.slurm [all|cpu|plonky2|starky|unit|remaining]
 set -euo pipefail
 trap 'printf "FAILED at line %s: %s\n" "$LINENO" "$BASH_COMMAND" >&2' ERR
 
 suite=${1:-all}
-case "$suite" in all|cpu|plonky2|starky|unit) ;; *) echo "Unknown suite: $suite" >&2; exit 2 ;; esac
+case "$suite" in all|cpu|plonky2|starky|unit|remaining) ;; *) echo "Unknown suite: $suite" >&2; exit 2 ;; esac
 
 # Override these module names after checking `module spider` on FASTER.
 module purge
@@ -81,8 +81,20 @@ if [[ "$suite" == unit ]]; then
     cp configs/Cargo.toml Cargo.toml
     cargo test --release --lib -- --test-threads=1 2>&1 | tee logs/unit.log
 fi
+if [[ "$suite" == remaining ]]; then
+    # Workloads not completed by job 3197669. Restart SHA-256 from scratch;
+    # the simulator has no checkpoint-resume support in this workflow.
+    cp configs/Cargo.toml.v0.1 Cargo.toml
+    for example in sha256 ecdsa img_crop; do
+        cargo run -r --example "$example" 2>&1 | tee "logs/$example-run.log"
+        trace_name=$example
+        if [[ "$example" == img_crop ]]; then trace_name=crop; fi
+        rm -f -- "traces/$trace_name.bin" "traces/$trace_name.txt"
+    done
+    cargo clean
+fi
 for name in cpu plonky2 starky; do
-    if [[ "$suite" == all || "$suite" == "$name" ]]; then
+    if [[ "$suite" == all || "$suite" == "$name" || ( "$suite" == remaining && "$name" == starky ) ]]; then
         # -e makes failures stop the suite; pipefail propagates them through tee.
         bash -e -o pipefail "run_${name}_test.sh" 2>&1 | tee "logs/$name.log"
     fi

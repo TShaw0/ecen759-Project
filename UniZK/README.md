@@ -91,6 +91,8 @@ bash prepare_faster.sh
 sbatch --test-only --account=YOUR_ALLOCATION faster.slurm all
 sbatch --account=YOUR_ALLOCATION faster.slurm all
 # Optional: run only cpu, plonky2, starky, or unit instead of all.
+# Run only the 11 simulations not completed by job 3197669:
+sbatch --time=3-00:00:00 faster.slurm remaining
 squeue -u "$USER"
 ```
 

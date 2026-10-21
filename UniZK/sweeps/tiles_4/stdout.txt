@@ -1,0 +1,31 @@
+ARCH_CONFIG: ArchConfig { rdbuf_sz_kb: 4096, wrbuf_sz_kb: 4096, active_buf_frac: 0.5, mvl: 8, num_tiles: 4, array_length: 12 }
+[2026-10-21T00:59:39Z INFO  fibonacci] Starting simulator
+common_data.fri_params: FriParams { config: FriConfig { rate_bits: 3, cap_height: 4, proof_of_work_bits: 16, reduction_strategy: ConstantArityBits(4, 5), num_query_rounds: 28 }, hiding: false, degree_bits: 16, reduction_arity_bits: [4, 4, 4] }
+lde_size: 524288
+[2026-10-21T01:06:21Z INFO  fibonacci] Simulator finished
+total: 10976449526
+0: 197494, 0%, in 0%
+4: 526360, 0%, in 0%
+5: 5748, 0%, in 0%
+6: 66384, 0%, in 0%
+----------------64B-----------------
+7: 1207025, 1%, in 1%
+8: 524960, 1%, in 2%
+9: 760, 0%, in 2%
+10: 1435591, 13%, in 15%
+11: 1335347, 24%, in 39%
+12: 6797, 0%, in 39%
+13: 72419, 5%, in 44%
+14: 9835, 1%, in 45%
+15: 48307, 14%, in 59%
+16: 5472, 3%, in 62%
+17: 628, 0%, in 62%
+18: 4340, 10%, in 72%
+19: 611, 2%, in 74%
+20: 7, 0%, in 74%
+21: 1048, 20%, in 94%
+[2026-10-21T01:06:21Z INFO  fibonacci] Start Ramsim
+
+thread 'main' panicked at src/config/ram_config.rs:252:29:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

@@ -10,12 +10,12 @@
 #SBATCH --account=142702803503
 
 # FASTER: https://hprc.tamu.edu/kb/User-Guides/FASTER/Batch/
-# Submit from prepared UniZK: sbatch faster.slurm [all|cpu|plonky2|starky|unit|remaining]
+# Submit from prepared UniZK: sbatch faster.slurm [all|cpu|cpu-starky|plonky2|starky|unit|remaining]
 set -euo pipefail
 trap 'printf "FAILED at line %s: %s\n" "$LINENO" "$BASH_COMMAND" >&2' ERR
 
 suite=${1:-all}
-case "$suite" in all|cpu|plonky2|starky|unit|remaining) ;; *) echo "Unknown suite: $suite" >&2; exit 2 ;; esac
+case "$suite" in all|cpu|cpu-starky|plonky2|starky|unit|remaining) ;; *) echo "Unknown suite: $suite" >&2; exit 2 ;; esac
 
 # Override these module names after checking `module spider` on FASTER.
 module purge
@@ -77,6 +77,15 @@ cmake --build thirdparty/ramsim/build --parallel "$SLURM_CPUS_PER_TASK" 2>&1 | t
 
 # Library unit tests are opt-in; all runs the three application suites only.
 # Serial test execution avoids collisions between tests that write trace files.
+if [[ "$suite" == cpu-starky ]]; then
+    cp configs/Cargo.toml Cargo.toml
+    for example in cpu_aes_starky cpu_fib_starky cpu_fac_starky; do
+        cargo run -r --example "$example" 2>&1 | tee "logs/$example.log"
+    done
+    for blocks in 126 1; do
+        cargo run -r --example cpu_sha256_starky -- "$blocks" 2>&1 | tee "logs/cpu_sha256_starky_${blocks}_block.log"
+    done
+fi
 if [[ "$suite" == unit ]]; then
     cp configs/Cargo.toml Cargo.toml
     cargo test --release --lib -- --test-threads=1 2>&1 | tee logs/unit.log

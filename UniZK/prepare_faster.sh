@@ -2,6 +2,13 @@
 # Run on a FASTER login node. Downloads only; compilation stays in Slurm.
 set -euo pipefail
 trap 'printf "Preparation failed at line %s: %s\n" "$LINENO" "$BASH_COMMAND" >&2' ERR
+suite=${1:-all}
+case "$suite" in
+    all|cpu-starky) ;;
+    -h|--help) echo "Usage: bash prepare_faster.sh [all|cpu-starky]"; exit 0 ;;
+    *) echo "Usage: bash prepare_faster.sh [all|cpu-starky]" >&2; exit 2 ;;
+esac
+[[ $# -le 1 ]] || { echo "Expected at most one suite argument" >&2; exit 2; }
 export CARGO_HOME="${SCRATCH:?FASTER SCRATCH must be set}/cargo"
 export RUSTUP_HOME="$SCRATCH/rustup"
 export PATH="$CARGO_HOME/bin:$PATH"
@@ -41,7 +48,9 @@ git clone --depth 1 --branch v2.9 https://github.com/p-ranav/argparse.git thirdp
 # Resolve and cache dependencies for both manifests used by the test suites.
 # The original lockfile is excluded from this private copy so dependencies
 # previously resolved with a newer Rust can be selected again for this build.
-for manifest in configs/Cargo.toml configs/Cargo.toml.v0.1; do
+manifests=(configs/Cargo.toml)
+if [[ "$suite" == all ]]; then manifests+=(configs/Cargo.toml.v0.1); fi
+for manifest in "${manifests[@]}"; do
     cp "$manifest" Cargo.toml
     cargo fetch
 done
@@ -49,4 +58,4 @@ cp configs/Cargo.toml Cargo.toml
 cargo fetch
 printf '\nPreparation complete. Submit with:\n'
 printf 'cd %q\n' "$prepared"
-printf 'UNIZK_RUST_TOOLCHAIN=%q sbatch faster.slurm all\n' "$RUSTUP_TOOLCHAIN"
+printf 'UNIZK_RUST_TOOLCHAIN=%q sbatch faster.slurm %q\n' "$RUSTUP_TOOLCHAIN" "$suite"

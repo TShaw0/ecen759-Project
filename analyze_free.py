@@ -1,4 +1,8 @@
 import re,glob,os,sys
+from pathlib import Path
+
+# Save the report beside this script, replacing the previous report each run.
+sys.stdout = open(Path(__file__).with_suffix(".txt"), "w", encoding="utf-8", buffering=1)
 S1="/home/charlesschlich/ECEN-426-Project/UniZK/sweeps"
 S2="/scratch/user/charlesschlich/unizk-prepared.mKmgGK/sweeps_followup"
 def parse(d):

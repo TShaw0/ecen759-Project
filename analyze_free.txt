@@ -1,0 +1,68 @@
+== tiles / kernel isolation
+s2_ntt_tiles_4   cyc=   4.417M total=  2.664GB req=  41.60M (x64B=  2.66GB) rd/wr=0.62  BW(total)=   603GB/s BW(req64)=   603GB/s
+s2_hash_tiles_4  cyc=  40.249M total=  2.113GB req=  24.31M (x64B=  1.56GB) rd/wr=0.88  BW(total)=    53GB/s BW(req64)=    39GB/s
+s2_ntt_tiles_8   cyc=   4.388M total=  2.664GB req=  41.60M (x64B=  2.66GB) rd/wr=0.62  BW(total)=   607GB/s BW(req64)=   607GB/s
+s2_hash_tiles_8  cyc=  21.131M total=  2.113GB req=  24.31M (x64B=  1.56GB) rd/wr=0.88  BW(total)=   100GB/s BW(req64)=    74GB/s
+s2_ntt_tiles_16  cyc=   4.373M total=  2.664GB req=  41.60M (x64B=  2.66GB) rd/wr=0.62  BW(total)=   609GB/s BW(req64)=   609GB/s
+s2_hash_tiles_16 cyc=  11.572M total=  2.113GB req=  24.31M (x64B=  1.56GB) rd/wr=0.88  BW(total)=   183GB/s BW(req64)=   134GB/s
+s2_ntt_tiles_32  cyc=   4.366M total=  2.664GB req=  41.60M (x64B=  2.66GB) rd/wr=0.62  BW(total)=   610GB/s BW(req64)=   610GB/s
+s2_hash_tiles_32 cyc=   6.792M total=  2.113GB req=  24.31M (x64B=  1.56GB) rd/wr=0.88  BW(total)=   311GB/s BW(req64)=   229GB/s
+s2_ntt_tiles_64  cyc=   4.362M total=  2.664GB req=  41.60M (x64B=  2.66GB) rd/wr=0.62  BW(total)=   611GB/s BW(req64)=   610GB/s
+s2_hash_tiles_64 cyc=   4.403M total=  2.113GB req=  24.31M (x64B=  1.56GB) rd/wr=0.88  BW(total)=   480GB/s BW(req64)=   353GB/s
+s1_only_ntt      cyc=   4.366M total=  2.664GB req=  41.60M (x64B=  2.66GB) rd/wr=0.62  BW(total)=   610GB/s BW(req64)=   610GB/s 
+ s1_only_hash     cyc=   6.792M total=  2.113GB req=  24.31M (x64B=  1.56GB) rd/wr=0.88  BW(total)=   311GB/s BW(req64)=   229GB/s 
+ s1_tiles_32      cyc=  23.025M total= 10.976GB req= 136.24M (x64B=  8.72GB) rd/wr=1.51  BW(total)=   477GB/s BW(req64)=   379GB/s 
+ s2_base          cyc=  23.025M total= 10.976GB req= 136.24M (x64B=  8.72GB) rd/wr=1.51  BW(total)=   477GB/s BW(req64)=   379GB/s
+== full runs by tile (sweep1)
+s1_tiles_4       cyc=  56.533M total= 10.976GB req= 136.24M (x64B=  8.72GB) rd/wr=1.51  BW(total)=   194GB/s BW(req64)=   154GB/s
+s1_tiles_8       cyc=  37.386M total= 10.976GB req= 136.24M (x64B=  8.72GB) rd/wr=1.51  BW(total)=   294GB/s BW(req64)=   233GB/s
+s1_tiles_16      cyc=  27.812M total= 10.976GB req= 136.24M (x64B=  8.72GB) rd/wr=1.51  BW(total)=   395GB/s BW(req64)=   314GB/s
+s1_tiles_32      cyc=  23.025M total= 10.976GB req= 136.24M (x64B=  8.72GB) rd/wr=1.51  BW(total)=   477GB/s BW(req64)=   379GB/s
+s1_tiles_64      cyc=  20.632M total= 10.976GB req= 136.24M (x64B=  8.72GB) rd/wr=1.51  BW(total)=   532GB/s BW(req64)=   423GB/s
+== remainder@32 tiles: cyc 11.868M total 6.200GB req 70.33M (x64 4.50GB) BW(total) 522 GB/s BW(req64) 379 GB/s
+NTT share cyc 19.0% total 24.3% req 30.5%
+hash share cyc 29.5% total 19.3% req 17.8%
+rem share cyc 51.5% total 56.5% req 51.6%
+== hash traffic/ req vs tiles (does traffic stay constant?)
+4 hash total 2.113GB req 24.31M | ntt total 2.664GB req 41.60M
+8 hash total 2.113GB req 24.31M | ntt total 2.664GB req 41.60M
+16 hash total 2.113GB req 24.31M | ntt total 2.664GB req 41.60M
+32 hash total 2.113GB req 24.31M | ntt total 2.664GB req 41.60M
+64 hash total 2.113GB req 24.31M | ntt total 2.664GB req 41.60M
+== dram channels
+s2_dram_16       cyc=  99.771M total= 10.976GB req= 136.24M (x64B=  8.72GB) rd/wr=1.51  BW(total)=   110GB/s BW(req64)=    87GB/s
+s2_dram_32       cyc=  58.678M total= 10.976GB req= 136.24M (x64B=  8.72GB) rd/wr=1.51  BW(total)=   187GB/s BW(req64)=   149GB/s
+s2_dram_64       cyc=  34.073M total= 10.976GB req= 136.24M (x64B=  8.72GB) rd/wr=1.51  BW(total)=   322GB/s BW(req64)=   256GB/s
+s2_dram_128      cyc=  23.025M total= 10.976GB req= 136.24M (x64B=  8.72GB) rd/wr=1.51  BW(total)=   477GB/s BW(req64)=   379GB/s
+== scratchpad
+s1_ram_1         cyc=  44.355M total= 13.550GB req= 174.11M (x64B= 11.14GB) rd/wr=1.49  BW(total)=   305GB/s BW(req64)=   251GB/s
+s1_ram_2         cyc=  31.969M total= 13.459GB req= 167.29M (x64B= 10.71GB) rd/wr=1.53  BW(total)=   421GB/s BW(req64)=   335GB/s
+s1_ram_4         cyc=  27.055M total= 11.886GB req= 150.54M (x64B=  9.63GB) rd/wr=1.55  BW(total)=   439GB/s BW(req64)=   356GB/s
+s1_ram_8         cyc=  23.025M total= 10.976GB req= 136.24M (x64B=  8.72GB) rd/wr=1.51  BW(total)=   477GB/s BW(req64)=   379GB/s
+s1_ram_16        cyc=  22.106M total= 11.014GB req= 135.88M (x64B=  8.70GB) rd/wr=1.51  BW(total)=   498GB/s BW(req64)=   393GB/s
+s1_ram_32        cyc=  24.473M total= 11.256GB req= 133.68M (x64B=  8.56GB) rd/wr=1.47  BW(total)=   460GB/s BW(req64)=   350GB/s
+s2_ram_12        cyc=  23.012M total= 11.740GB req= 136.56M (x64B=  8.74GB) rd/wr=1.51  BW(total)=   510GB/s BW(req64)=   380GB/s
+s2_ram_20        cyc=  24.677M total= 11.475GB req= 134.49M (x64B=  8.61GB) rd/wr=1.47  BW(total)=   465GB/s BW(req64)=   349GB/s
+s2_ram_24        cyc=  23.570M total= 11.174GB req= 134.21M (x64B=  8.59GB) rd/wr=1.47  BW(total)=   474GB/s BW(req64)=   364GB/s
+s2_ram_48        cyc=  21.307M total= 11.561GB req= 133.74M (x64B=  8.56GB) rd/wr=1.47  BW(total)=   543GB/s BW(req64)=   402GB/s
+s2_ram_64        cyc=  23.267M total= 11.160GB req= 133.71M (x64B=  8.56GB) rd/wr=1.47  BW(total)=   480GB/s BW(req64)=   368GB/s
+== request-size histogram remainder (count) : bucket log2B  full / ntt / hash / remainder  (32 tiles)
+0 197494 864 0 196630
+4 526360 0 16 526344
+5 5748 0 5748 0
+6 66384 65536 842 6
+7 1207025 1077248 656 129121
+8 524960 0 608 524352
+9 760 0 624 136
+10 1435591 0 640 1434951
+11 1335347 779522 624 555201
+12 6797 0 608 6189
+13 72419 0 69744 2675
+14 9835 512 608 8715
+15 48307 4 625 47678
+16 5472 0 1376 4096
+17 628 0 624 4
+18 4340 0 96 4244
+19 611 4 49 558
+20 7 0 0 7
+21 1048 436 612 0

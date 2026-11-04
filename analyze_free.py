@@ -1,6 +1,6 @@
 import re,glob,os,sys
 S1="/tmp/sweep_x/sweeps"
-S2="/tmp/claude-0/-home-claude/0c86e81e-4d32-5693-aa71-f9938a648b7f/scratchpad/combined/scratch/user/charlesschlich/unizk-prepared.mKmgGK/sweeps_followup"
+S2="/scratch/user/charlesschlich/unizk-prepared.mKmgGK/sweeps_followup"
 def parse(d):
     so=open(f"{d}/stdout.txt").read(); lg=open(f"{d}/fibonacci.log").read()
     tot=int(re.search(r"^total: (\d+)",so,re.M).group(1))

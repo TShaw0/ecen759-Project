@@ -1,5 +1,5 @@
 import re,glob,os,sys
-S1="/tmp/sweep_x/sweeps"
+S1="/home/charlesschlich/ECEN-426-Project/UniZK/sweeps"
 S2="/scratch/user/charlesschlich/unizk-prepared.mKmgGK/sweeps_followup"
 def parse(d):
     so=open(f"{d}/stdout.txt").read(); lg=open(f"{d}/fibonacci.log").read()

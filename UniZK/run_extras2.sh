@@ -143,7 +143,7 @@ RS
 mk_var() {                      # mk_var <src.rs> <dst.rs> <config-line-regex> <default-zk: true|false>
     local src=$1 dst=$2 pat=$3 def=$4
     sed -e 's#for _ in 0\.\.(1 << 20) - 1 {#for _ in 0..(1usize << std::env::var("FIB_LOG_STEPS").ok().and_then(|v| v.parse::<usize>().ok()).unwrap_or(20)) - 1 {#' \
-        -e "s#$pat#let mut config = if std::env::var(\"FIB_ZK\").map(|v| v == \"1\").unwrap_or($def) { CircuitConfig::standard_recursion_zk_config() } else { CircuitConfig::standard_recursion_config() }; if let Ok(r) = std::env::var(\"FRI_RATE_BITS\") { config.fri_config.rate_bits = r.parse().unwrap(); config.fri_config.num_query_rounds = std::env::var(\"FRI_QUERIES\").unwrap().parse().unwrap(); }#" \
+        -e "s#$pat#let mut config = if std::env::var(\"FIB_ZK\").map(|v| v == \"1\").unwrap_or($def) { CircuitConfig::standard_recursion_zk_config() } else { CircuitConfig::standard_recursion_config() }; if let std::result::Result::Ok(r) = std::env::var(\"FRI_RATE_BITS\") { config.fri_config.rate_bits = r.parse().unwrap(); config.fri_config.num_query_rounds = std::env::var(\"FRI_QUERIES\").unwrap().parse().unwrap(); }#" \
         "$src" > "$dst"
     grep -q 'FIB_LOG_STEPS' "$dst" && grep -q 'FRI_RATE_BITS' "$dst" \
         || { echo "Variant patch failed for $src" >&2; rm -f "$dst"; return 1; }

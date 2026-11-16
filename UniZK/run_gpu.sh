@@ -19,6 +19,8 @@ case "$mode" in prepare|run) ;; *) echo "Usage: $0 [prepare|run]" >&2; exit 2 ;;
 export CARGO_HOME="$SCRATCH/cargo"
 export RUSTUP_HOME="$SCRATCH/rustup"
 export PATH="$CARGO_HOME/bin:$PATH"
+# Pick dependency versions that build on this nightly (the repo has no Cargo.lock; newest crates need rustc >= 1.88).
+export CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback
 export RUSTUP_TOOLCHAIN=${UNIZK_GPU_TOOLCHAIN:-${UNIZK_RUST_TOOLCHAIN:-nightly-2025-02-01}}
 COMMIT=d6430874ae76e6cfc45d995fa3cf8b84fad70404
 SRC="$SCRATCH/plonky2-gpu"
@@ -33,7 +35,9 @@ if [[ "$mode" == prepare ]]; then
     rustup run "$RUSTUP_TOOLCHAIN" rustc --version >/dev/null 2>&1 || rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
     if [[ ! -d "$SRC/.git" ]]; then git clone https://github.com/sideprotocol/plonky2-gpu "$SRC"; fi
     git -C "$SRC" checkout -q "$COMMIT"
+    rm -f "$SRC/Cargo.lock" "$SRC/plonky2/Cargo.lock"
     (cd "$SRC/plonky2" && cargo fetch)
+    if grep -qs -A1 'name = "home"' "$SRC/Cargo.lock" "$SRC/plonky2/Cargo.lock" && grep -qs 'version = "0.5.12"' "$SRC/Cargo.lock" "$SRC/plonky2/Cargo.lock"; then echo "WARNING: lock still has home 0.5.12 (needs rustc 1.88); build will fail" >&2; fi
     echo "Prepared plonky2-gpu at $COMMIT. Submit: sbatch $REPO/gpu.slurm"
     exit 0
 fi

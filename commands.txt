@@ -1,0 +1,1 @@
+cd ~/ECEN-426-Project/UniZK && { find extras2 gpu_results -type f -newermt '2026-11-14 00:00:00' \( -name '*.out' -o -name '*.txt' -o -name '*.log' \); printf '%s\n' extras2-326531{4..9}.out extras2-3265320.out gpu-3265321.out; } | zip "../extras2-gpu-latest-$(date +%Y%m%d-%H%M%S).zip" -@

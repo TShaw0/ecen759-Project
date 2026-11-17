@@ -108,6 +108,19 @@ FASTER [scratch storage](https://hprc.tamu.edu/kb/User-Guides/FASTER/Filesystems
 
 **GPU evaluation.** GPU performance can be measured with the [GPU implementation of Plonky2](https://github.com/sideprotocol/plonky2-gpu/tree/d6430874ae76e6cfc45d995fa3cf8b84fad70404), using the CPU-based application code in the `examples` directory.
 
+The local FASTER runner uses a **hybrid prover**: CUDA runs the coset FFTs and Poseidon Merkle commitments; witness generation, inverse FFTs, quotient evaluation, and FRI remain on the CPU. The pinned upstream `my_prove` quotient kernel hardcodes a different circuit's gate and selector table, so it is not suitable for these Fibonacci/Factorial circuits. These timings are not a reproduction of the paper's full GPU baseline. The previous runner called the unmodified CPU prover; job 3270889's timings should be treated as CPU measurements.
+
+On a FASTER login node, from `UniZK`, run:
+
+```bash
+bash run_gpu.sh prepare
+sbatch --account=YOUR_ALLOCATION gpu.slurm
+```
+
+Keep `gpu_commitment.rs` and `prepare_gpu_examples.py` alongside `run_gpu.sh`. The runner patches only its private checkout. It first generates and verifies small CPU and CUDA proofs for both workloads and requires byte-for-byte agreement. It then runs each workload at 2^20 steps three times, requires at least three completed GPU commitment calls during each proof, and verifies every proof. Build, smoke-test, runtime, or verification failures stop the job. Successful jobs end with a `PASS` summary.
+
+Results are isolated under `gpu_results/JOB_ID/` (or `GPU_OUT` when explicitly set). Each run includes `stdout.txt`, `status.txt`, and sampled GPU memory, and `backend.txt` identifies the backend and toolchain. The GPU log reports actual device buffer allocations even if polling misses a short allocation. Each repetition is a separate process; CUDA setup and transfers inside proving are included in the proof timing. The adapter supports the examples' non-ZK Goldilocks/Poseidon configuration with FRI rate bits 3. The CUDA build and numerical checks require validation on an allocated GPU node.
+
 ## ECEN 426 Project
 
 **Goal:** verify that the UniZK results are reproducible on our setup, then extend them with new workloads, configurations, or comparisons.

@@ -18,6 +18,7 @@
 #   ecdsa      second workload (needs the artifact's v0.1 Cargo.toml, separate build)        ~5 h
 #   size       circuit size 2^18 / 2^22, FRI blowup 4 and 5, and ZK vs non-ZK config         ~2.5 h
 #   cpuvar     CPU run-to-run variance (3 reps) and NUMA placement (one socket vs two)       ~0.5 h  (needs 64 CPUs)
+#   cpurep     3 repeat CPU runs of Factorial, MVM, SHA-256, ECDSA, Image Crop (needs all CPUs)  ~0.5 h
 #   all        every suite above
 set -euo pipefail
 trap 'printf "FAILED at line %s: %s\n" "$LINENO" "$BASH_COMMAND" >&2' ERR
@@ -26,8 +27,8 @@ mode=${1:-run}
 suite=${2:-all}
 case "$mode" in
     prepare) ;;
-    run)     case "$suite" in other|grid|ramkernel|ramfine|ecdsa|size|cpuvar|all) ;;
-                 *) echo "Unknown suite: $suite (other|grid|ramkernel|ramfine|ecdsa|size|cpuvar|all)" >&2; exit 2 ;; esac ;;
+    run)     case "$suite" in other|grid|ramkernel|ramfine|ecdsa|size|cpuvar|cpurep|all) ;;
+                 *) echo "Unknown suite: $suite (other|grid|ramkernel|ramfine|ecdsa|size|cpuvar|cpurep|all)" >&2; exit 2 ;; esac ;;
     *)       echo "Usage: $0 [prepare | run [suite]]" >&2; exit 2 ;;
 esac
 
@@ -157,6 +158,8 @@ want ramfine   && APPS+=(fibonacci)
 want size      && APPS+=(fibonacci_var cpu_fibonacci_var)
 want cpuvar    && APPS+=(cpu_fibonacci cpu_fib_starky)
 want ecdsa     && APPS_V01+=(ecdsa)
+want cpurep    && APPS+=(cpu_factorial cpu_mvm)
+want cpurep    && APPS_V01+=(cpu_sha256 cpu_ecdsa cpu_img_crop)
 
 build_tree() {                  # build_tree <dir> <toml> <apps...>
     local dir=$1 toml=$2; shift 2
@@ -237,7 +240,7 @@ node_cpus() {                   # node_cpus <numa-node> -> allowed CPUs on that 
 }
 cpu_run() {                     # cpu_run <name> <cpulist> <example> [args...]
     local name=$1 list=$2 app=$3; shift 3
-    local bin=$WORK/target/release/examples/$app
+    local bin=${CPU_TREE:-$WORK}/target/release/examples/$app
     local d=$OUT/$name
     [[ -x "$bin" ]] || { echo "Example $app was not built; skipping $name" >&2; return 0; }
     mkdir -p "$d"
@@ -321,6 +324,19 @@ suite_cpuvar() {
     lscpu > "$OUT/lscpu.txt"
 }
 
+suite_cpurep() {
+    local all; all=$(first_cpus "${#ALLOWED_ARR[@]}")
+    local i
+    for i in 1 2 3; do
+        cpu_run rep_factorial_$i "$all" cpu_factorial
+        cpu_run rep_mvm_$i       "$all" cpu_mvm
+        CPU_TREE=$WORK_V01 cpu_run rep_sha256_$i   "$all" cpu_sha256
+        CPU_TREE=$WORK_V01 cpu_run rep_ecdsa_$i    "$all" cpu_ecdsa
+        CPU_TREE=$WORK_V01 cpu_run rep_img_crop_$i "$all" cpu_img_crop
+    done
+    lscpu > "$OUT/lscpu_cpurep.txt"
+}
+
 case "$suite" in
     other)     suite_other ;;
     grid)      suite_grid ;;
@@ -329,7 +345,8 @@ case "$suite" in
     ecdsa)     suite_ecdsa ;;
     size)      suite_size ;;
     cpuvar)    suite_cpuvar ;;
-    all)       suite_other; suite_grid; suite_ramkernel; suite_ramfine; suite_size; suite_cpuvar; suite_ecdsa ;;
+    cpurep)    suite_cpurep ;;
+    all)       suite_other; suite_grid; suite_ramkernel; suite_ramfine; suite_size; suite_cpuvar; suite_cpurep; suite_ecdsa ;;
 esac
 
 echo; echo "---- simulator cycles ----"

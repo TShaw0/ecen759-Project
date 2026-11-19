@@ -332,6 +332,7 @@ suite_cpurep() {
         cpu_run rep_mvm_$i       "$all" cpu_mvm
         CPU_TREE=$WORK_V01 cpu_run rep_sha256_$i   "$all" cpu_sha256
         CPU_TREE=$WORK_V01 cpu_run rep_ecdsa_$i    "$all" cpu_ecdsa
+        mkdir -p "$OUT/rep_img_crop_$i" && cp "$REPO/random_color.png" "$OUT/rep_img_crop_$i/"   # cpu_img_crop reads ./random_color.png
         CPU_TREE=$WORK_V01 cpu_run rep_img_crop_$i "$all" cpu_img_crop
     done
     lscpu > "$OUT/lscpu_cpurep.txt"

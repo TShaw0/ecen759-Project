@@ -19,7 +19,9 @@
 #   size       circuit size 2^18 / 2^22, FRI blowup 4 and 5, and ZK vs non-ZK config         ~2.5 h
 #   cpuvar     CPU run-to-run variance (3 reps) and NUMA placement (one socket vs two)       ~0.5 h  (needs 64 CPUs)
 #   cpurep     3 repeat CPU runs of Factorial, MVM, SHA-256, ECDSA, Image Crop (needs all CPUs)  ~0.5 h
-#   all        every suite above
+#   faczkcpu   Factorial CPU, zero-knowledge on vs off, 3 reps each (needs all CPUs)           ~0.3 h
+#   faczksim   Factorial simulator WITH zero-knowledge (not part of `all`; run with --time=16:00:00)  ~11 h
+#   all        every suite above except faczkcpu/faczksim
 set -euo pipefail
 trap 'printf "FAILED at line %s: %s\n" "$LINENO" "$BASH_COMMAND" >&2' ERR
 
@@ -27,8 +29,8 @@ mode=${1:-run}
 suite=${2:-all}
 case "$mode" in
     prepare) ;;
-    run)     case "$suite" in other|grid|ramkernel|ramfine|ecdsa|size|cpuvar|cpurep|all) ;;
-                 *) echo "Unknown suite: $suite (other|grid|ramkernel|ramfine|ecdsa|size|cpuvar|cpurep|all)" >&2; exit 2 ;; esac ;;
+    run)     case "$suite" in other|grid|ramkernel|ramfine|ecdsa|size|cpuvar|cpurep|faczkcpu|faczksim|all) ;;
+                 *) echo "Unknown suite: $suite (other|grid|ramkernel|ramfine|ecdsa|size|cpuvar|cpurep|faczkcpu|faczksim|all)" >&2; exit 2 ;; esac ;;
     *)       echo "Usage: $0 [prepare | run [suite]]" >&2; exit 2 ;;
 esac
 
@@ -150,6 +152,12 @@ mk_var() {                      # mk_var <src.rs> <dst.rs> <config-line-regex> <
         || { echo "Variant patch failed for $src" >&2; rm -f "$dst"; return 1; }
 }
 
+mk_fac_var() {                  # mk_fac_var <src.rs> <dst.rs> <config-regex> <replacement-config-expr>
+    local src=$1 dst=$2 pat=$3 repl=$4
+    sed -e "s#$pat#$repl#" "$src" > "$dst"
+    grep -q 'FAC_ZK' "$dst" || { echo "Factorial variant patch failed for $src" >&2; rm -f "$dst"; return 1; }
+}
+
 APPS=(); APPS_V01=()
 want other     && APPS+=(fibonacci)
 want grid      && APPS+=(fibonacci)
@@ -158,6 +166,8 @@ want ramfine   && APPS+=(fibonacci)
 want size      && APPS+=(fibonacci_var cpu_fibonacci_var)
 want cpuvar    && APPS+=(cpu_fibonacci cpu_fib_starky)
 want ecdsa     && APPS_V01+=(ecdsa)
+want faczkcpu  && APPS+=(cpu_factorial_var)
+want faczksim  && APPS+=(factorial_var)
 want cpurep    && APPS+=(cpu_factorial cpu_mvm)
 want cpurep    && APPS_V01+=(cpu_sha256 cpu_ecdsa cpu_img_crop)
 
@@ -170,9 +180,15 @@ build_tree() {                  # build_tree <dir> <toml> <apps...>
         ( cd "$dir" && mk_var examples/fibonacci.rs     examples/fibonacci_var.rs     'let config = CircuitConfig::standard_recursion_config();'    false ) || true
         ( cd "$dir" && mk_var examples/cpu_fibonacci.rs examples/cpu_fibonacci_var.rs 'let config = CircuitConfig::standard_recursion_zk_config();' true  ) || true
     fi
+    if [[ " $* " == *" factorial_var "* ]]; then
+        ( cd "$dir" && mk_fac_var examples/factorial.rs examples/factorial_var.rs '\.\.CircuitConfig::standard_recursion_config()' '..(if std::env::var("FAC_ZK").map(|v| v == "1").unwrap_or(false) { CircuitConfig::standard_recursion_zk_config() } else { CircuitConfig::standard_recursion_config() })' ) || true
+    fi
+    if [[ " $* " == *" cpu_factorial_var "* ]]; then
+        ( cd "$dir" && mk_fac_var examples/cpu_factorial.rs examples/cpu_factorial_var.rs 'let config = CircuitConfig::standard_recursion_zk_config();' 'let config = if std::env::var("FAC_ZK").map(|v| v == "0").unwrap_or(false) { CircuitConfig::standard_recursion_config() } else { CircuitConfig::standard_recursion_zk_config() };' ) || true
+    fi
     cd "$dir"
     export CARGO_TARGET_DIR="$dir/target"
-    if [[ " $* " == *" fibonacci "* || " $* " == *" fibonacci_var "* || " $* " == *" ecdsa "* ]]; then
+    if [[ " $* " == *" fibonacci "* || " $* " == *" fibonacci_var "* || " $* " == *" factorial_var "* || " $* " == *" ecdsa "* ]]; then
         cmake -S thirdparty/ramsim -B thirdparty/ramsim/build -DCMAKE_BUILD_TYPE=Release \
             "-DFETCHCONTENT_SOURCE_DIR_YAML-CPP=$DEPS/yaml-cpp" \
             "-DFETCHCONTENT_SOURCE_DIR_SPDLOG=$DEPS/spdlog" \
@@ -324,6 +340,16 @@ suite_cpuvar() {
     lscpu > "$OUT/lscpu.txt"
 }
 
+suite_faczkcpu() {
+    local all i; all=$(first_cpus "${#ALLOWED_ARR[@]}")
+    for i in 1 2 3; do
+        FAC_ZK=0 cpu_run faczk_cpu_off_$i "$all" cpu_factorial_var
+        FAC_ZK=1 cpu_run faczk_cpu_on_$i  "$all" cpu_factorial_var
+    done
+}
+suite_faczksim() {
+    FAC_ZK=1 run factorial_var faczk_sim_on -r 8 -t 32
+}
 suite_cpurep() {
     local all; all=$(first_cpus "${#ALLOWED_ARR[@]}")
     local i
@@ -347,6 +373,8 @@ case "$suite" in
     size)      suite_size ;;
     cpuvar)    suite_cpuvar ;;
     cpurep)    suite_cpurep ;;
+    faczkcpu)  suite_faczkcpu ;;
+    faczksim)  suite_faczksim ;;
     all)       suite_other; suite_grid; suite_ramkernel; suite_ramfine; suite_size; suite_cpuvar; suite_cpurep; suite_ecdsa ;;
 esac
 

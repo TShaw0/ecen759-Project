@@ -21,7 +21,12 @@
 #   cpurep     3 repeat CPU runs of Factorial, MVM, SHA-256, ECDSA, Image Crop (needs all CPUs)  ~0.5 h
 #   faczkcpu   Factorial CPU, zero-knowledge on vs off, 3 reps each (needs all CPUs)           ~0.3 h
 #   faczksim   Factorial simulator WITH zero-knowledge (not part of `all`; run with --time=16:00:00)  ~11 h
-#   all        every suite above except faczkcpu/faczksim
+#   mechbase   "other" kernel (-e 2) at 17/18/19 MB: baseline for the scratchpad slow-region tests       ~0.3 h
+#   mechmap    same kernel, 16/18/20/48 MB, with DRAM address mappers ChRaBaRoCo and MOP4CLXOR          ~1 h
+#   mechpend   same, with the frontend pending-request limit raised from 16 to 64 and lowered to 4      ~1 h
+#   mechorg    same, with the 8 Gb HBM2 organization (more rows per bank)                              ~0.6 h
+#   (mech* suites test WHY the full run slows down between 17 and 18 MB; not part of `all`)
+#   all        every suite above except faczkcpu/faczksim/mech*
 set -euo pipefail
 trap 'printf "FAILED at line %s: %s\n" "$LINENO" "$BASH_COMMAND" >&2' ERR
 
@@ -29,8 +34,8 @@ mode=${1:-run}
 suite=${2:-all}
 case "$mode" in
     prepare) ;;
-    run)     case "$suite" in other|grid|ramkernel|ramfine|ecdsa|size|cpuvar|cpurep|faczkcpu|faczksim|all) ;;
-                 *) echo "Unknown suite: $suite (other|grid|ramkernel|ramfine|ecdsa|size|cpuvar|cpurep|faczkcpu|faczksim|all)" >&2; exit 2 ;; esac ;;
+    run)     case "$suite" in other|grid|ramkernel|ramfine|ecdsa|size|cpuvar|cpurep|faczkcpu|faczksim|mechbase|mechmap|mechpend|mechorg|all) ;;
+                 *) echo "Unknown suite: $suite (other|grid|ramkernel|ramfine|ecdsa|size|cpuvar|cpurep|faczkcpu|faczksim|mechbase|mechmap|mechpend|mechorg|all)" >&2; exit 2 ;; esac ;;
     *)       echo "Usage: $0 [prepare | run [suite]]" >&2; exit 2 ;;
 esac
 
@@ -166,6 +171,10 @@ want ramfine   && APPS+=(fibonacci)
 want size      && APPS+=(fibonacci_var cpu_fibonacci_var)
 want cpuvar    && APPS+=(cpu_fibonacci cpu_fib_starky)
 want ecdsa     && APPS_V01+=(ecdsa)
+want mechbase  && APPS+=(fibonacci)
+want mechmap   && APPS+=(fibonacci)
+want mechpend  && APPS+=(fibonacci)
+want mechorg   && APPS+=(fibonacci)
 want faczkcpu  && APPS+=(cpu_factorial_var)
 want faczksim  && APPS+=(factorial_var)
 want cpurep    && APPS+=(cpu_factorial cpu_mvm)
@@ -227,6 +236,11 @@ run() {                         # [TREE=<dir>] [CHANNELS=<n>] [CFG=<yaml app>] r
         sed -i -E "s/^([[:space:]]*channel:[[:space:]]*)[0-9]+/\1$CHANNELS/" "$d/configs/$cfg.yaml"
         grep -Eq "^[[:space:]]*channel:[[:space:]]*$CHANNELS\$" "$d/configs/$cfg.yaml" \
             || { echo "Could not set channel: $CHANNELS in $d/configs/$cfg.yaml" >&2; return 1; }
+    fi
+    if [[ -n "${CFG_SED:-}" ]]; then   # generic config edit for mechanism tests: CFG_SED=<sed -E expr> CFG_EXPECT=<grep -E pattern that must match afterwards>
+        sed -i -E "$CFG_SED" "$d/configs/$cfg.yaml"
+        grep -Eq "${CFG_EXPECT:?CFG_EXPECT required with CFG_SED}" "$d/configs/$cfg.yaml" \
+            || { echo "Config edit '$CFG_SED' did not produce '$CFG_EXPECT' in $d/configs/$cfg.yaml" >&2; return 1; }
     fi
     ln -sfn "$tree/thirdparty" "$d/thirdparty"
     echo "=== $name ($app): $* ${CHANNELS:+[channels=$CHANNELS]} ==="
@@ -340,6 +354,24 @@ suite_cpuvar() {
     lscpu > "$OUT/lscpu.txt"
 }
 
+mech_variant() {                # mech_variant <tag> <sed-expr> <expect-pattern>
+    local tag=$1 sedx=$2 expect=$3 r
+    for r in 16 18 20 48; do
+        CFG_SED="$sedx" CFG_EXPECT="$expect" run fibonacci mech_${tag}_e2_ram$r -r $r -t 32 -e 2
+    done
+}
+suite_mechbase() { for r in 17 18 19; do run fibonacci mech_base_e2_ram$r -r $r -t 32 -e 2; done; }
+suite_mechmap() {
+    mech_variant mapChRaBaRoCo 's/^([[:space:]]*impl:[[:space:]]*)RoBaRaCoCh/\1ChRaBaRoCo/' '^[[:space:]]*impl:[[:space:]]*ChRaBaRoCo'
+    mech_variant mapMOP4CLXOR  's/^([[:space:]]*impl:[[:space:]]*)RoBaRaCoCh/\1MOP4CLXOR/'  '^[[:space:]]*impl:[[:space:]]*MOP4CLXOR'
+}
+suite_mechpend() {
+    mech_variant pend64 's/^([[:space:]]*maxPendEntry:[[:space:]]*)16/\164/' '^[[:space:]]*maxPendEntry:[[:space:]]*64'
+    mech_variant pend4  's/^([[:space:]]*maxPendEntry:[[:space:]]*)16/\14/'  '^[[:space:]]*maxPendEntry:[[:space:]]*4$'
+}
+suite_mechorg() {
+    mech_variant org8Gb 's/^([[:space:]]*preset:[[:space:]]*)HBM2_4Gb/\1HBM2_8Gb/' '^[[:space:]]*preset:[[:space:]]*HBM2_8Gb'
+}
 suite_faczkcpu() {
     local all i; all=$(first_cpus "${#ALLOWED_ARR[@]}")
     for i in 1 2 3; do
@@ -374,6 +406,10 @@ case "$suite" in
     cpuvar)    suite_cpuvar ;;
     cpurep)    suite_cpurep ;;
     faczkcpu)  suite_faczkcpu ;;
+    mechbase)  suite_mechbase ;;
+    mechmap)   suite_mechmap ;;
+    mechpend)  suite_mechpend ;;
+    mechorg)   suite_mechorg ;;
     faczksim)  suite_faczksim ;;
     all)       suite_other; suite_grid; suite_ramkernel; suite_ramfine; suite_size; suite_cpuvar; suite_cpurep; suite_ecdsa ;;
 esac

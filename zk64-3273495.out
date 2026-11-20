@@ -1,0 +1,18 @@
+== zk=0 run 1
+[INFO  cpu_fibonacci_var] Using 64 compute threads on 64 cores
+prove_with_partition_witness took: 1341413 us
+== zk=1 run 1
+[INFO  cpu_fibonacci_var] Using 64 compute threads on 64 cores
+prove_with_partition_witness took: 3515381 us
+== zk=0 run 2
+[INFO  cpu_fibonacci_var] Using 64 compute threads on 64 cores
+prove_with_partition_witness took: 1262871 us
+== zk=1 run 2
+[INFO  cpu_fibonacci_var] Using 64 compute threads on 64 cores
+prove_with_partition_witness took: 3893384 us
+== zk=0 run 3
+[INFO  cpu_fibonacci_var] Using 64 compute threads on 64 cores
+prove_with_partition_witness took: 1309058 us
+== zk=1 run 3
+[INFO  cpu_fibonacci_var] Using 64 compute threads on 64 cores
+prove_with_partition_witness took: 3588794 us

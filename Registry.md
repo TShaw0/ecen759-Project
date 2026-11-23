@@ -1,6 +1,6 @@
 # UniZK project: file registry (keep updated)
-Last updated: 2026-11-20. 
-Report tables: tab:ref/rep merged = Table I; Table II = tab:starky; tab:tiles, tab:bw, tab:gpu in body; tab:kbw, grid, threads, prof, gpudiag, zk in appendix.
+Last updated: 2026-11-23 (added 89595fe0 mech/faczksim zip and 896cf3ae mechorg rerun).
+Report tables: tab:ref/rep merged = Table I; Table II = tab:starky; tab:tiles, tab:bw, tab:gpu in body; tab:kbw, grid, threads, prof, gpudiag, zk, mech in appendix.
 
 ## A. Unique result files received
 | File (first copy) | Duplicates received | From script / slurm | Job | Contents | Report use |
@@ -19,6 +19,8 @@ Report tables: tab:ref/rep merged = Table I; Table II = tab:starky; tab:tiles, t
 | 6b6c8ecf-extras2-cpurep-3274669.zip | 1f8f5947-... | run_extras2.sh suite `cpurep` | 3274669 | CPU repeats x3: Factorial, ECDSA, SHA-256, Image Crop, MVM | Table I "mean, CV" |
 | 1fb24994-gpu-diag-3274671.zip | 93229f9f-... | run_gpu_diag.sh + gpu_diag.slurm | 3274671 | GPU size sweep 2^12-2^20, core pinning 4-32, host-only, utilization trace | tab:gpudiag, Fig new (c), GPU text |
 | 8f98ea52-extras2-faczkcpu-3274766.zip | cf8bacef-... | run_extras2.sh suite `faczkcpu` | 3274766 | Factorial CPU ZK off/on x3 | Factorial ZK (32.2 vs 60.2 s) |
+| 89595fe0-extras2-mech-faczksim-results.zip | - | run_extras2.sh suites `faczksim`, `mechbase`, `mechmap`, `mechpend`, `mechorg` | 3274768 (faczksim), 3275593 (base), 3275594 (map), 3275595 (pend), 3275596 (org) | Factorial ZK-on sim (925.69M cycles); remainder-only (-e 2) at 16/17/18/19/20/48 MB under address mapping ChRaBaRoCo/MOP4CLXOR and queue 4/64; org8Gb runs have empty logs (failed) | tab:mech (appendix), scratchpad mechanism text, Factorial ZK pairing (65x/39x/73x) |
+| 896cf3ae-extras2-mechorg-3276701.zip | - | run_extras2.sh suite `mechorg` (rerun) | 3276701 | Four org8Gb -e 2 runs (16/18/20/48 MB): fibonacci.log 0 bytes again; HBM2_8Gb is the only config change; Ramsim ends after ~5 s with no stats; cause unknown (needs simulator stderr) | tab:mech (row "failed twice") |
 | 44877fd9-attachment.txt | - | zip command output | - | List of files zipped | none |
 | 651d0d03-attachment.txt | - | artifact run_starky_test.sh on Olympus | - | Terminal log of Starky test build | Problems (early build) |
 | a79988dc / d6ccdabf-analyze_free.txt | 0dd9649c-analyze_free.txt | analyze_free.py output | - | Tile/kernel/channel/scratchpad/request-size summaries | tab:bw, tab:tiles values |
@@ -29,7 +31,7 @@ Report tables: tab:ref/rep merged = Table I; Table II = tab:starky; tab:tiles, t
 | run_sweep.sh (attachment 06a2b438) | Sweep 1 | yes |
 | run_sweep2.sh + sweep_followup.slurm | Starky CPU reruns | yes |
 | run_extras.sh + extras.slurm | Threads, kbw, profile | yes |
-| run_extras2.sh + extras2.slurm | Round 2 suites; `faczksim`, `mechbase/map/pend/org` | all but faczksim and mech* |
+| run_extras2.sh + extras2.slurm | Round 2 suites; `faczksim`, `mechbase/map/pend/org` | yes (mechorg 8Gb variant failed twice: empty logs) |
 | zk64.slurm (inline only) | 64-core ZK on/off | yes |
 | run_gpu.sh + gpu.slurm | GPU baseline | yes |
 | run_gpu_diag.sh + gpu_diag.slurm | GPU diagnostics (remove 2^22) | yes |
